@@ -520,7 +520,7 @@ function showMole() {
   mole.classList.add('active');
   mole.style.bottom = '0';
 
-  var stayTime = Math.max(500, 1500 - (difficulty - 1) * 100);
+  var stayTime = Math.max(800, 2200 - (difficulty - 1) * 150);
 
   setTimeout(function() {
     if (mole.classList.contains('active')) {
@@ -538,15 +538,15 @@ function spawnLoop() {
   if (!isPlaying) return;
   showMole();
 
-  var minDelay = Math.max(300, 800 - (difficulty - 1) * 50);
-  var maxDelay = Math.max(600, 1400 - (difficulty - 1) * 80);
+  var minDelay = Math.max(500, 1100 - (difficulty - 1) * 60);
+  var maxDelay = Math.max(900, 1800 - (difficulty - 1) * 100);
   var delay = minDelay + Math.random() * (maxDelay - minDelay);
 
-  if (difficulty >= 3 && Math.random() < 0.3) {
-    setTimeout(function() { showMole(); }, 100);
+  if (difficulty >= 4 && Math.random() < 0.3) {
+    setTimeout(function() { showMole(); }, 150);
   }
-  if (difficulty >= 5 && Math.random() < 0.2) {
-    setTimeout(function() { showMole(); }, 200);
+  if (difficulty >= 6 && Math.random() < 0.2) {
+    setTimeout(function() { showMole(); }, 300);
   }
 
   moleTimers.push(setTimeout(spawnLoop, delay));
@@ -556,7 +556,7 @@ function updateTimer() {
   timeLeft--;
   document.getElementById('time').textContent = timeLeft;
 
-  var newDiff = Math.floor((GAME_DURATION - timeLeft) / 5) + 1;
+  var newDiff = Math.floor((GAME_DURATION - timeLeft) / 7) + 1;
   if (newDiff > difficulty) {
     difficulty = newDiff;
     var lvlEl = document.getElementById('levelIndicator');
