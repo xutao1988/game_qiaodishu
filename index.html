@@ -176,6 +176,18 @@
   .char-card span { color: #fff; font-size: 1em; font-weight: bold; }
   .char-card.selected span { color: #ffd700; }
 
+  .other-games {
+    margin-top: 10px; padding: 8px 20px; text-align: center;
+    background: rgba(0,0,0,0.3); border-radius: 20px;
+  }
+  .other-games-label { color: #aaa; font-size: 0.9em; }
+  .game-link {
+    color: #ffd700; text-decoration: none; font-size: 0.9em;
+    border-bottom: 1px dashed rgba(255,215,0,0.4); padding-bottom: 1px;
+    transition: all 0.2s;
+  }
+  .game-link:hover { color: #fff; border-bottom-color: #fff; }
+
   /* === Mobile portrait adaptation === */
   @media (max-width: 600px) {
     body { min-height: 100dvh; }
@@ -218,6 +230,11 @@
     /* Music button */
     .music-btn { width: 36px; height: 36px; font-size: 1.2em; top: 8px; right: 8px; }
 
+    /* Other games link */
+    .other-games { margin-top: 6px; padding: 5px 12px; }
+    .other-games-label { font-size: 0.8em; }
+    .game-link { font-size: 0.8em; }
+
     /* Hide hammer cursor on touch devices */
     .hammer { display: none !important; }
     body.playing { cursor: auto; }
@@ -236,6 +253,11 @@
   <span>连击: <span class="combo" id="combo">0</span></span>
 </div>
 <div class="game-board" id="board"></div>
+
+<div class="other-games">
+  <span class="other-games-label">其他游戏：</span>
+  <a class="game-link" href="https://xutao1988.github.io/game_animal_name/animal-game.html">Animal_name 识别动物英文名</a>
+</div>
 
 <div class="overlay" id="startOverlay">
   <h2 id="overlayTitle">敲大饼大作战</h2>
