@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>敲大饼游戏</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  body {
+    background: linear-gradient(135deg, #1a472a 0%, #2d5a27 50%, #1a472a 100%);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; font-family: 'Microsoft YaHei', sans-serif;
+    overflow: hidden;
+  }
+  .title-row {
+    display: flex; align-items: center; gap: 15px; margin: 15px 0 5px;
+  }
+  .title-avatar {
+    width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+    border: 3px solid #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.5);
+  }
+  h1 {
+    color: #ffd700; font-size: 2.5em; margin: 0;
+    text-shadow: 3px 3px 6px rgba(0,0,0,0.5); letter-spacing: 8px;
+  }
+  .info-bar {
+    display: flex; gap: 40px; margin: 10px 0 15px;
+    font-size: 1.3em; color: #fff;
+  }
+  .info-bar span { background: rgba(0,0,0,0.4); padding: 8px 20px; border-radius: 25px; }
+  .info-bar .score { color: #ffd700; font-weight: bold; }
+  .info-bar .time { color: #ff6b6b; font-weight: bold; }
+  .info-bar .combo { color: #7dff7d; font-weight: bold; }
+
+  .game-board {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 30px; padding: 20px;
+  }
+  .hole {
+    width: 150px; height: 150px; position: relative; cursor: pointer;
+  }
+  .hole-bg {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 140px; height: 45px;
+    background: radial-gradient(ellipse, #3d2b1f 0%, #5a3a28 40%, #2a1a0f 100%);
+    border-radius: 50%; z-index: 2;
+    box-shadow: inset 0 -8px 15px rgba(0,0,0,0.6), 0 5px 15px rgba(0,0,0,0.3);
+  }
+  .hole-inner {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 30px;
+    background: radial-gradient(ellipse, #1a0a00 0%, #2a1a0f 100%);
+    border-radius: 50%; z-index: 1;
+  }
+  .mole-container {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 100px; overflow: hidden; z-index: 1;
+    clip-path: ellipse(55px 50px at 50% 50%);
+  }
+  .mole {
+    position: absolute; bottom: -110px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 100px; border-radius: 50%;
+    object-fit: cover; transition: bottom 0.15s ease-out;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+  }
+  .mole.active { bottom: 0; }
+  .mole.hit {
+    filter: grayscale(0.5) brightness(1.5) drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+    transform: translateX(-50%) rotate(20deg) scale(0.8);
+    transition: all 0.15s ease-in;
+  }
+
+  .hit-effect {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    font-size: 2em; font-weight: bold; color: #ffd700;
+    z-index: 10; pointer-events: none; opacity: 0;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  }
+  .hit-effect.show {
+    animation: floatUp 0.6s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-60px); }
+  }
+
+  .star-burst {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    z-index: 10; pointer-events: none;
+  }
+  .star {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: #ffd700;
+  }
+  .star-burst.show .star {
+    animation: starExplode 0.4s ease-out forwards;
+  }
+  @keyframes starExplode {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: var(--star-dir) scale(0); }
+  }
+
+  .btn {
+    padding: 15px 50px; font-size: 1.4em; border: none;
+    border-radius: 30px; cursor: pointer; margin: 15px;
+    font-weight: bold; letter-spacing: 3px; transition: all 0.2s;
+    font-family: 'Microsoft YaHei', sans-serif;
+  }
+  .btn-start {
+    background: linear-gradient(145deg, #ffd700, #ffaa00);
+    color: #333; box-shadow: 0 4px 15px rgba(255,215,0,0.4);
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,215,0,0.6); }
+
+  .overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7); display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { color: #ffd700; font-size: 2.5em; margin-bottom: 10px; }
+  .overlay .final-score { color: #fff; font-size: 1.8em; margin-bottom: 5px; }
+  .overlay .final-stats { color: #aaa; font-size: 1.1em; margin-bottom: 20px; }
+
+  .countdown {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 8em; color: #ffd700; font-weight: bold; z-index: 200;
+    text-shadow: 4px 4px 10px rgba(0,0,0,0.7);
+    animation: countPulse 0.8s ease-out;
+    display: none;
+  }
+  @keyframes countPulse {
+    0% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+
+  .hammer {
+    position: fixed; pointer-events: none; z-index: 999;
+    font-size: 2.5em; transform: translate(-50%, -50%);
+    transition: transform 0.05s;
+    display: none;
+  }
+  .hammer.smash { transform: translate(-50%, -50%) rotate(-30deg) scale(1.2); }
+  body.playing { cursor: none; }
+
+  .level-indicator {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 2em; color: #ff6b6b; font-weight: bold; z-index: 200;
+    text-shadow: 3px 3px 8px rgba(0,0,0,0.7);
+    display: none;
+  }
+  .music-btn {
+    position: fixed; top: 15px; right: 15px; z-index: 300;
+    width: 45px; height: 45px; border-radius: 50%; border: 2px solid #ffd700;
+    background: rgba(0,0,0,0.5); color: #ffd700; font-size: 1.5em;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .music-btn:hover { background: rgba(255,215,0,0.2); transform: scale(1.1); }
+
+  .char-select { display: flex; gap: 20px; margin-bottom: 20px; }
+  .char-card {
+    display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    padding: 12px 18px; border-radius: 15px; border: 3px solid transparent;
+    background: rgba(255,255,255,0.1); transition: all 0.2s;
+  }
+  .char-card:hover { background: rgba(255,255,255,0.2); transform: translateY(-3px); }
+  .char-card.selected { border-color: #ffd700; background: rgba(255,215,0,0.15); }
+  .char-card img {
+    width: 70px; height: 70px; border-radius: 50%; object-fit: cover;
+    border: 2px solid #aaa; margin-bottom: 8px;
+  }
+  .char-card.selected img { border-color: #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.5); }
+  .char-card span { color: #fff; font-size: 1em; font-weight: bold; }
+  .char-card.selected span { color: #ffd700; }
+</style>
+</head>
+<body>
+<div class="title-row">
+  <img class="title-avatar" src="mole.jpg" alt="大饼">
+  <h1 id="gameTitle">敲 大 饼</h1>
+  <img class="title-avatar" src="mole.jpg" alt="大饼">
+</div>
+<div class="info-bar">
+  <span>得分: <span class="score" id="score">0</span></span>
+  <span>时间: <span class="time" id="time">30</span>s</span>
+  <span>连击: <span class="combo" id="combo">0</span></span>
+</div>
+<div class="game-board" id="board"></div>
+
+<div class="overlay" id="startOverlay">
+  <h2 id="overlayTitle">敲大饼大作战</h2>
+  <p style="color:#ccc;font-size:1.2em;margin-bottom:15px;">选择要敲的对象：</p>
+  <div class="char-select" id="charSelect">
+    <div class="char-card selected" onclick="selectCharacter('dabing')">
+      <img src="mole.jpg" alt="大饼"><span>敲大饼</span>
+    </div>
+    <div class="char-card" onclick="selectCharacter('mama')">
+      <img src="mama_avatar.jpg" alt="妈妈"><span>敲妈妈</span>
+    </div>
+    <div class="char-card" onclick="selectCharacter('baba')">
+      <img src="baba_avatar.jpg" alt="爸爸"><span>敲爸爸</span>
+    </div>
+  </div>
+  <p style="color:#999;font-size:0.95em;margin-bottom:18px;">点击冒出来的小脑袋得分！连续命中获得连击加分！</p>
+  <button class="btn btn-start" onclick="startGame()">开始游戏</button>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <h2>游戏结束！</h2>
+  <div class="final-score" id="finalScore"></div>
+  <div class="final-stats" id="finalStats"></div>
+  <div class="char-select" id="charSelectEnd">
+    <div class="char-card selected" onclick="selectCharacter('dabing')">
+      <img src="mole.jpg" alt="大饼"><span>敲大饼</span>
+    </div>
+    <div class="char-card" onclick="selectCharacter('mama')">
+      <img src="mama_avatar.jpg" alt="妈妈"><span>敲妈妈</span>
+    </div>
+    <div class="char-card" onclick="selectCharacter('baba')">
+      <img src="baba_avatar.jpg" alt="爸爸"><span>敲爸爸</span>
+    </div>
+  </div>
+  <button class="btn btn-start" onclick="startGame()">再来一局</button>
+</div>
+
+<div class="countdown" id="countdown"></div>
+<div class="level-indicator" id="levelIndicator"></div>
+<div class="hammer" id="hammer">🔨</div>
+<button class="music-btn" id="musicBtn" onclick="bgm.toggle()" title="背景音乐开关">🎵</button>
+
+<script>
+// === Background Music System (Web Audio API) ===
+var bgm = {
+  ctx: null,
+  playing: false,
+  muted: false,
+  timerID: null,
+  masterGain: null,
+  nextNoteTime: 0,
+  step: 0,
+
+  // Note frequencies
+  N: {
+    C3:130.81, D3:146.83, E3:164.81, F3:174.61, G3:196.00, A3:220.00,
+    C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00,
+    C5:523.25, D5:587.33, E5:659.25
+  },
+
+  // Cheerful melody (eighth notes, arpeggio-based children's tune)
+  melody: [
+    'C4','E4','G4','E4', 'C5','G4','E4','G4',
+    'F4','A4','C5','A4', 'G4','E4','D4','E4',
+    'D4','F4','A4','F4', 'G4','E4','C4','E4',
+    'F4','E4','D4','C4', 'E4','G4','C5',null,
+    'E5','C5','G4','C5', 'D5','C5','A4','G4',
+    'A4','F4','E4','F4', 'G4','E4','D4','C4',
+    'D4','F4','G4','A4', 'G4','F4','E4','D4',
+    'C4','E4','G4','E4', 'C5',null,'C4',null
+  ],
+
+  // Bass line (quarter note feel, plays every 2 eighth-note steps)
+  bass: [
+    'C3',null,'G3',null, 'C3',null,'G3',null,
+    'F3',null,'C3',null, 'G3',null,'G3',null,
+    'D3',null,'A3',null, 'G3',null,'C3',null,
+    'F3',null,'G3',null, 'G3',null,'C3',null,
+    'C3',null,'E3',null, 'F3',null,'A3',null,
+    'F3',null,'D3',null, 'G3',null,'C3',null,
+    'D3',null,'F3',null, 'G3',null,'G3',null,
+    'C3',null,'G3',null, 'C3',null,'C3',null
+  ],
+
+  init: function() {
+    if (this.ctx) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 1;
+    this.masterGain.connect(this.ctx.destination);
+  },
+
+  playTone: function(freq, time, dur, type, vol) {
+    var osc = this.ctx.createOscillator();
+    var g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  },
+
+  scheduler: function() {
+    if (!this.playing) return;
+    var eighthNote = 60 / 150 / 2; // 150 BPM, eighth note duration
+    while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+      var mi = this.step % this.melody.length;
+      var bi = this.step % this.bass.length;
+      var t = this.nextNoteTime;
+
+      if (this.melody[mi] && this.N[this.melody[mi]]) {
+        this.playTone(this.N[this.melody[mi]], t, eighthNote * 0.85, 'triangle', 0.07);
+      }
+      if (this.bass[bi] && this.N[this.bass[bi]]) {
+        this.playTone(this.N[this.bass[bi]], t, eighthNote * 1.6, 'sine', 0.05);
+      }
+
+      this.nextNoteTime += eighthNote;
+      this.step++;
+    }
+  },
+
+  start: function() {
+    this.init();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    this.playing = true;
+    this.step = 0;
+    this.nextNoteTime = this.ctx.currentTime;
+    this.masterGain.gain.value = this.muted ? 0 : 1;
+    var self = this;
+    this.timerID = setInterval(function() { self.scheduler(); }, 25);
+  },
+
+  stop: function() {
+    this.playing = false;
+    if (this.timerID) {
+      clearInterval(this.timerID);
+      this.timerID = null;
+    }
+  },
+
+  toggle: function() {
+    this.muted = !this.muted;
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.muted ? 0 : 1;
+    }
+    document.getElementById('musicBtn').textContent = this.muted ? '🔇' : '🎵';
+  }
+};
+
+// === Character Selection ===
+var characters = {
+  dabing: { img: 'mole.jpg', name: '大饼', title: '敲 大 饼' },
+  mama:   { img: 'mama_avatar.jpg', name: '妈妈', title: '敲 妈 妈' },
+  baba:   { img: 'baba_avatar.jpg', name: '爸爸', title: '敲 爸 爸' }
+};
+var currentChar = 'dabing';
+
+function selectCharacter(key) {
+  currentChar = key;
+  var ch = characters[key];
+  // Update titles and avatars
+  document.getElementById('gameTitle').textContent = ch.title;
+  document.getElementById('overlayTitle').textContent = ch.title.replace(/ /g, '') + '大作战';
+  var avatars = document.querySelectorAll('.title-avatar');
+  for (var i = 0; i < avatars.length; i++) avatars[i].src = ch.img;
+  // Update all mole images
+  MOLE_IMG = ch.img;
+  var moles = document.querySelectorAll('.mole');
+  for (var i = 0; i < moles.length; i++) moles[i].src = ch.img;
+  // Update selection UI in both overlays
+  var cards = document.querySelectorAll('.char-card');
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].classList.toggle('selected', cards[i].getAttribute('onclick').indexOf(key) !== -1);
+  }
+}
+
+var MOLE_IMG = 'mole.jpg';
+var HOLE_COUNT = 9;
+var GAME_DURATION = 30;
+var score = 0, timeLeft = GAME_DURATION, comboCount = 0, maxCombo = 0;
+var totalHits = 0, totalMoles = 0, gameTimer = null, moleTimers = [];
+var isPlaying = false, difficulty = 1;
+
+var board = document.getElementById('board');
+var hammer = document.getElementById('hammer');
+
+for (var i = 0; i < HOLE_COUNT; i++) {
+  var hole = document.createElement('div');
+  hole.className = 'hole';
+  var starsHtml = '';
+  for (var j = 0; j < 8; j++) {
+    var angle = (j / 8) * Math.PI * 2;
+    var dx = Math.round(Math.cos(angle) * 30);
+    var dy = Math.round(Math.sin(angle) * 30);
+    starsHtml += '<div class="star" style="--star-dir:translate(' + dx + 'px,' + dy + 'px)"></div>';
+  }
+  hole.innerHTML =
+    '<div class="mole-container">' +
+      '<img class="mole" src="' + MOLE_IMG + '" alt="mole" data-index="' + i + '">' +
+    '</div>' +
+    '<div class="hole-inner"></div>' +
+    '<div class="hole-bg"></div>' +
+    '<div class="hit-effect" id="hit-' + i + '"></div>' +
+    '<div class="star-burst" id="stars-' + i + '">' + starsHtml + '</div>';
+  hole.addEventListener('click', (function(idx) {
+    return function() { whack(idx); };
+  })(i));
+  board.appendChild(hole);
+}
+
+document.addEventListener('mousemove', function(e) {
+  hammer.style.left = e.clientX + 'px';
+  hammer.style.top = e.clientY + 'px';
+});
+document.addEventListener('mousedown', function() {
+  hammer.classList.add('smash');
+  setTimeout(function() { hammer.classList.remove('smash'); }, 100);
+});
+
+function getMole(i) {
+  return document.querySelectorAll('.mole')[i];
+}
+
+function whack(index) {
+  if (!isPlaying) return;
+  var mole = getMole(index);
+  if (!mole.classList.contains('active') || mole.classList.contains('hit')) return;
+
+  mole.classList.add('hit');
+  mole.classList.remove('active');
+
+  comboCount++;
+  totalHits++;
+  if (comboCount > maxCombo) maxCombo = comboCount;
+
+  var points = 10;
+  var bonusText = '+10';
+  if (comboCount >= 10) { points = 50; bonusText = '+50 超神!'; }
+  else if (comboCount >= 7) { points = 40; bonusText = '+40 无敌!'; }
+  else if (comboCount >= 5) { points = 30; bonusText = '+30 暴击!'; }
+  else if (comboCount >= 3) { points = 20; bonusText = '+20 连击!'; }
+
+  score += points;
+  document.getElementById('score').textContent = score;
+  document.getElementById('combo').textContent = comboCount;
+
+  var hitEl = document.getElementById('hit-' + index);
+  hitEl.textContent = bonusText;
+  hitEl.classList.remove('show');
+  void hitEl.offsetWidth;
+  hitEl.classList.add('show');
+
+  var starsEl = document.getElementById('stars-' + index);
+  starsEl.classList.remove('show');
+  void starsEl.offsetWidth;
+  starsEl.classList.add('show');
+
+  setTimeout(function() {
+    mole.classList.remove('hit');
+    mole.style.bottom = '-110px';
+  }, 200);
+}
+
+function showMole() {
+  if (!isPlaying) return;
+  var available = [];
+  for (var i = 0; i < HOLE_COUNT; i++) {
+    var m = getMole(i);
+    if (!m.classList.contains('active') && !m.classList.contains('hit')) {
+      available.push(i);
+    }
+  }
+  if (available.length === 0) return;
+
+  var index = available[Math.floor(Math.random() * available.length)];
+  var mole = getMole(index);
+  totalMoles++;
+  mole.classList.add('active');
+  mole.style.bottom = '0';
+
+  var stayTime = Math.max(500, 1500 - (difficulty - 1) * 100);
+
+  setTimeout(function() {
+    if (mole.classList.contains('active')) {
+      mole.classList.remove('active');
+      mole.style.bottom = '-110px';
+      if (comboCount > 0) {
+        comboCount = 0;
+        document.getElementById('combo').textContent = 0;
+      }
+    }
+  }, stayTime);
+}
+
+function spawnLoop() {
+  if (!isPlaying) return;
+  showMole();
+
+  var minDelay = Math.max(300, 800 - (difficulty - 1) * 50);
+  var maxDelay = Math.max(600, 1400 - (difficulty - 1) * 80);
+  var delay = minDelay + Math.random() * (maxDelay - minDelay);
+
+  if (difficulty >= 3 && Math.random() < 0.3) {
+    setTimeout(function() { showMole(); }, 100);
+  }
+  if (difficulty >= 5 && Math.random() < 0.2) {
+    setTimeout(function() { showMole(); }, 200);
+  }
+
+  moleTimers.push(setTimeout(spawnLoop, delay));
+}
+
+function updateTimer() {
+  timeLeft--;
+  document.getElementById('time').textContent = timeLeft;
+
+  var newDiff = Math.floor((GAME_DURATION - timeLeft) / 5) + 1;
+  if (newDiff > difficulty) {
+    difficulty = newDiff;
+    var lvlEl = document.getElementById('levelIndicator');
+    lvlEl.textContent = '加速! Lv.' + difficulty;
+    lvlEl.style.display = 'block';
+    lvlEl.style.animation = 'none';
+    void lvlEl.offsetWidth;
+    lvlEl.style.animation = 'countPulse 1s ease-out';
+    setTimeout(function() { lvlEl.style.display = 'none'; }, 1000);
+  }
+
+  if (timeLeft <= 0) endGame();
+}
+
+function startCountdown(cb) {
+  var count = 3;
+  var el = document.getElementById('countdown');
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+
+  function tick() {
+    if (count > 0) {
+      el.textContent = count;
+      el.style.display = 'block';
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = 'countPulse 0.8s ease-out';
+      count--;
+      setTimeout(tick, 800);
+    } else {
+      el.textContent = '开始!';
+      el.style.display = 'block';
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = 'countPulse 0.8s ease-out';
+      setTimeout(function() { el.style.display = 'none'; cb(); }, 600);
+    }
+  }
+  tick();
+}
+
+function startGame() {
+  score = 0; timeLeft = GAME_DURATION; comboCount = 0; maxCombo = 0;
+  totalHits = 0; totalMoles = 0; difficulty = 1;
+  document.getElementById('score').textContent = '0';
+  document.getElementById('time').textContent = GAME_DURATION;
+  document.getElementById('combo').textContent = '0';
+
+  var allMoles = document.querySelectorAll('.mole');
+  for (var i = 0; i < allMoles.length; i++) {
+    allMoles[i].classList.remove('active', 'hit');
+    allMoles[i].style.bottom = '-110px';
+  }
+
+  startCountdown(function() {
+    isPlaying = true;
+    document.body.classList.add('playing');
+    hammer.style.display = 'block';
+    gameTimer = setInterval(updateTimer, 1000);
+    spawnLoop();
+    bgm.start();
+  });
+}
+
+function endGame() {
+  isPlaying = false;
+  document.body.classList.remove('playing');
+  hammer.style.display = 'none';
+  clearInterval(gameTimer);
+  for (var i = 0; i < moleTimers.length; i++) clearTimeout(moleTimers[i]);
+  moleTimers = [];
+  bgm.stop();
+
+  var allMoles = document.querySelectorAll('.mole');
+  for (var i = 0; i < allMoles.length; i++) {
+    allMoles[i].classList.remove('active', 'hit');
+    allMoles[i].style.bottom = '-110px';
+  }
+
+  var accuracy = totalMoles > 0 ? Math.round((totalHits / totalMoles) * 100) : 0;
+  document.getElementById('finalScore').textContent = '最终得分: ' + score;
+  document.getElementById('finalStats').innerHTML =
+    '命中: ' + totalHits + '/' + totalMoles + ' (' + accuracy + '%) | 最大连击: ' + maxCombo;
+  document.getElementById('endOverlay').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
