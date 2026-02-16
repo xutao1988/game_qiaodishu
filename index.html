@@ -175,6 +175,53 @@
   .char-card.selected img { border-color: #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.5); }
   .char-card span { color: #fff; font-size: 1em; font-weight: bold; }
   .char-card.selected span { color: #ffd700; }
+
+  /* === Mobile portrait adaptation === */
+  @media (max-width: 600px) {
+    body { min-height: 100dvh; }
+
+    /* Title */
+    .title-row { gap: 8px; margin: 6px 0 2px; }
+    .title-avatar { width: 36px; height: 36px; border-width: 2px; }
+    h1 { font-size: 1.5em; letter-spacing: 3px; }
+
+    /* Info bar */
+    .info-bar { gap: 8px; font-size: 0.9em; margin: 4px 0 6px; }
+    .info-bar span { padding: 4px 10px; }
+
+    /* Game board — 3 cols fit in viewport width */
+    .game-board { gap: 2.5vw; padding: 1.5vw; }
+    .hole { width: 28vw; height: 28vw; }
+    .hole-bg { width: 93%; height: 30%; box-shadow: inset 0 -4px 8px rgba(0,0,0,0.6), 0 3px 8px rgba(0,0,0,0.3); }
+    .hole-inner { width: 73%; height: 20%; bottom: 7%; }
+    .mole-container {
+      width: 67%; height: 67%; bottom: 20%;
+      clip-path: ellipse(55% 50% at 50% 50%);
+    }
+    .mole { width: 100%; height: 100%; }
+
+    /* Effects */
+    .hit-effect { font-size: 1.2em; }
+    .star { width: 5px; height: 5px; }
+
+    /* Overlays */
+    .overlay h2 { font-size: 1.8em; margin-bottom: 8px; }
+    .overlay .final-score { font-size: 1.3em; }
+    .overlay .final-stats { font-size: 0.85em; margin-bottom: 12px; }
+    .char-select { gap: 10px; margin-bottom: 12px; }
+    .char-card { padding: 8px 12px; border-radius: 10px; border-width: 2px; }
+    .char-card img { width: 48px; height: 48px; margin-bottom: 5px; }
+    .char-card span { font-size: 0.85em; }
+    .btn { padding: 10px 30px; font-size: 1.1em; letter-spacing: 2px; margin: 8px; }
+    .countdown { font-size: 5em; }
+
+    /* Music button */
+    .music-btn { width: 36px; height: 36px; font-size: 1.2em; top: 8px; right: 8px; }
+
+    /* Hide hammer cursor on touch devices */
+    .hammer { display: none !important; }
+    body.playing { cursor: auto; }
+  }
 </style>
 </head>
 <body>
